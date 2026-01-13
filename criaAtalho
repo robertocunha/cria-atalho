@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+set -e
+
+URL="$1"
+
+if [ -z "$URL" ]; then
+  echo "Uso: cria-atalho https://exemplo.com"
+  exit 1
+fi
+
+# Extrai domínio para usar como nome-base
+BASE=$(echo "$URL" | sed -E 's#https?://##' | sed 's#/.*##')
+
+APP_NAME="$BASE"
+DESKTOP_FILE="$HOME/Desktop/$BASE.desktop"
+ICON_DIR="$HOME/.local/share/icons/custom"
+ICON_FILE="$ICON_DIR/$BASE.png"
+
+mkdir -p "$ICON_DIR"
+
+# Tenta baixar o favicon padrão
+if curl -fs "$URL/favicon.ico" -o /tmp/favicon.ico; then
+  convert /tmp/favicon.ico "$ICON_FILE" 2>/dev/null \
+    || cp /tmp/favicon.ico "$ICON_FILE"
+else
+  ICON_FILE="applications-internet"
+fi
+
+cat > "$DESKTOP_FILE" <<EOF2
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=$APP_NAME
+Exec=xdg-open $URL
+Icon=$ICON_FILE
+Terminal=false
+Categories=Network;
+EOF2
+
+chmod +x "$DESKTOP_FILE"
+
+echo "Atalho criado em:"
+echo "$DESKTOP_FILE"
